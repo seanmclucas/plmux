@@ -3,7 +3,7 @@
 # ビルド前に `git submodule update --init` が必要。
 
 # ---- Web GUI ----
-FROM docker.io/library/node:22-bookworm-slim AS web
+FROM docker.io/library/node:22-bookworm-slim@sha256:be979e5523c76fa4d5ca4ebd3099078f220aa47ec39c48ad5b5df9314debd6eb AS web
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci
