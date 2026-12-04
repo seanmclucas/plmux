@@ -1,5 +1,6 @@
 package plmux;
 
+import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
 import io.javalin.http.BadRequestResponse;
@@ -168,6 +169,11 @@ public final class Main {
             }
         });
 
+        // 認証がないので、ほかのサイトからの操作 (CSRF / DNS リバインディング) を拒否する
+        RequestGuard guard = new RequestGuard(config.allowedHosts());
+        app.before(guard::checkHttp);
+        app.wsBeforeUpgrade("/ws", guard::checkWebSocket);
+
         app.get("/healthz", ctx -> ctx.result("ok"));
 
         // OBS のブラウザソース用。Vite で別エントリとしてビルドした overlay.html を返す
@@ -265,6 +271,7 @@ public final class Main {
         });
 
         app.exception(NumberFormatException.class, (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).result("bad number"));
+        app.exception(JacksonException.class, (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).result("bad JSON"));
         return app;
     }
 
@@ -347,9 +354,11 @@ public final class Main {
         ctx.result(sb.toString());
     }
 
-    private static String csv(String s) {
+    static String csv(String s) {
         if (s == null) return "";
-        if (s.contains(",") || s.contains("\"") || s.contains("\n")) {
+        // 曲のタグが =, +, -, @ で始まると、Excel などで開いたときに数式として実行されるので、' を前に付けて文字列にする
+        if (!s.isEmpty() && "=+-@\t\r".indexOf(s.charAt(0)) >= 0) s = "'" + s;
+        if (s.contains(",") || s.contains("\"") || s.contains("\n") || s.contains("\r")) {
             return "\"" + s.replace("\"", "\"\"") + "\"";
         }
         return s;

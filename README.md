@@ -178,6 +178,7 @@ docker run --network host -v plmux-data:/data plmux
 | `PLMUX_CARABINER_INTERNAL_PORT` | `17001` | Relay mode only: port of the Carabiner it launches on 127.0.0.1 |
 | `PLMUX_CARABINER_EMBEDDED` | `true` | Launch the bundled Carabiner binary if none is running |
 | `PLMUX_EXPRESSIONS_FILE` | `$PLMUX_DATA_DIR/expressions.clj` | Clojure expressions file (see [Clojure expressions](#clojure-expressions)). Nothing runs if it does not exist |
+| `PLMUX_ALLOWED_HOSTS` | (empty) | Extra host names the GUI may be reached by, comma separated. IP addresses, `localhost`, names without a dot and `.local` names always work; any other name (e.g. an Ingress host like `plmux.example.com`) must be listed here, which blocks DNS rebinding. `*` allows any host |
 | `PLMUX_DEMO` | `false` | Serve dummy data instead of connecting to DJ Link (for GUI testing) |
 | `TZ` | (OS) | Time zone used for timestamps in the history CSV |
 
@@ -227,7 +228,7 @@ and relays TCP connections on all addresses at `$PLMUX_CARABINER_PORT` to it, re
 responding. Point the main plmux at it with `PLMUX_CARABINER_HOST` (e.g. the relay's Service name). Anyone who can
 reach the relay can change the Link tempo, so restrict it to plmux (e.g. with a NetworkPolicy).
 - If you go through an Ingress, make sure WebSocket (`/ws`) is allowed.
-- The GUI has no authentication yet. Keep it on the booth LAN or put authentication in front of it at the Ingress.
+- The GUI has no authentication yet. Keep it on the booth LAN or put authentication in front of it at the Ingress. plmux rejects requests that change state or open the WebSocket when they come from another site (the `Origin` header does not match the `Host`), and requests whose `Host` is not allowed (see `PLMUX_ALLOWED_HOSTS`).
 - `.github/workflows/image.yml` builds the image and pushes it to `ghcr.io/<owner>/<repo>`.
 
 ## CI

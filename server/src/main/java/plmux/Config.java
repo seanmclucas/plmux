@@ -20,6 +20,7 @@ public record Config(
         boolean linkAlignBars,
         String waveformStyle,
         Path expressionsFile,
+        String allowedHosts,
         boolean demo) {
 
     public static Config fromEnv() {
@@ -39,6 +40,7 @@ public record Config(
                 boolEnv("PLMUX_LINK_ALIGN_BARS", true),
                 env("PLMUX_WAVEFORM_STYLE", "THREE_BAND").toUpperCase(),
                 Path.of(env("PLMUX_EXPRESSIONS_FILE", dataDir.resolve("expressions.clj").toString())),
+                env("PLMUX_ALLOWED_HOSTS", ""),
                 boolEnv("PLMUX_DEMO", false));
     }
 
