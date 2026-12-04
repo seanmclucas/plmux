@@ -15,7 +15,7 @@ Built primarily for the **Pioneer DJ XDJ-AZ**.
 ```
 vendor/beat-link/     git submodule (plmux branch of TechnoTUT/beat-link)  Pro DJ Link library
 vendor/crate-digger/  git submodule (main)  rekordbox database parser used by beat-link
-server/               Java 21 + Javalin     REST API + WebSocket, serves the built web GUI
+server/               Java 25 + Javalin     REST API + WebSocket, serves the built web GUI
 web/                  Vue 3 + Vite + TS     Web GUI (Tailwind CSS, styled after TechnoTUT/moip-toolkit)
 deploy/k8s/           Reference manifests   (production manifests live in TechnoTUT/Infra)
 ```

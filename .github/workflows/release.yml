@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
           cache: maven
       # beat-link / crate-digger (submodule) のテストは対象外にし、plmux のテストだけ実行する
       - name: Build server and run tests
@@ -47,7 +47,7 @@ jobs:
           asset="plmux-server-${TAG}.jar"
           cp server/target/plmux-server.jar "$asset"
           image="ghcr.io/${GITHUB_REPOSITORY,,}:${TAG#v}"
-          notes=$(printf 'Container image: `%s`\n\nRun the jar with Java 21: `java -jar %s` (see README for configuration).' "$image" "$asset")
+          notes=$(printf 'Container image: `%s`\n\nRun the jar with Java 25: `java -jar %s` (see README for configuration).' "$image" "$asset")
           # v1.0.0-rc.1 のようにハイフンを含むタグはプレリリースにする
           prerelease=()
           if [[ "$TAG" == *-* ]]; then prerelease=(--prerelease); fi
