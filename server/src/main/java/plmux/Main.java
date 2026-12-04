@@ -3,6 +3,7 @@ package plmux;
 import com.fasterxml.jackson.core.JacksonException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.javalin.Javalin;
+import io.javalin.config.RoutesConfig;
 import io.javalin.http.BadRequestResponse;
 import io.javalin.http.Context;
 import io.javalin.http.HttpStatus;
@@ -155,7 +156,7 @@ public final class Main {
     private Javalin createApp() {
         boolean hasWeb = Main.class.getResource("/public/index.html") != null;
         Javalin app = Javalin.create(cfg -> {
-            cfg.showJavalinBanner = false;
+            cfg.startup.showJavalinBanner = false;
             cfg.jetty.modifyWebSocketServletFactory(f -> f.setIdleTimeout(Duration.ofMinutes(2)));
             if (hasWeb) {
                 cfg.staticFiles.add(sf -> {
@@ -167,23 +168,27 @@ public final class Main {
             } else {
                 log.warn("Web GUI is not bundled (web/dist was missing at build time); API only.");
             }
+            routes(cfg.routes, hasWeb);
         });
+        return app;
+    }
 
+    private void routes(RoutesConfig r, boolean hasWeb) {
         // 認証がないので、ほかのサイトからの操作 (CSRF / DNS リバインディング) を拒否する
         RequestGuard guard = new RequestGuard(config.allowedHosts());
-        app.before(guard::checkHttp);
-        app.wsBeforeUpgrade("/ws", guard::checkWebSocket);
+        r.before(guard::checkHttp);
+        r.wsBeforeUpgrade("/ws", guard::checkWebSocket);
 
-        app.get("/healthz", ctx -> ctx.result("ok"));
+        r.get("/healthz", ctx -> ctx.result("ok"));
 
         // OBS のブラウザソース用。Vite で別エントリとしてビルドした overlay.html を返す
         // (spaRoot の "/" が先にマッチするので明示的なルートにしている)
         if (hasWeb) {
-            app.get("/overlay", ctx -> ctx.contentType("text/html; charset=utf-8")
+            r.get("/overlay", ctx -> ctx.contentType("text/html; charset=utf-8")
                     .result(Main.class.getResourceAsStream("/public/overlay.html")));
         }
 
-        app.ws("/ws", ws -> {
+        r.ws("/ws", ws -> {
             ws.onConnect(ctx -> {
                 clients.add(ctx);
                 ctx.send(JSON.writeValueAsString(Map.of("type", "state", "data", currentState())));
@@ -192,10 +197,10 @@ public final class Main {
             ws.onError(ctx -> clients.remove(ctx));
         });
 
-        app.get("/api/state", ctx -> ctx.json(currentState()));
+        r.get("/api/state", ctx -> ctx.json(currentState()));
 
-        app.get("/api/players/{player}/artwork", this::artwork);
-        app.get("/api/players/{player}/waveform", ctx -> {
+        r.get("/api/players/{player}/artwork", this::artwork);
+        r.get("/api/players/{player}/waveform", ctx -> {
             Model.Waveform w = source.waveform(Integer.parseInt(ctx.pathParam("player")));
             if (w == null) throw new NotFoundResponse();
             // URL に waveformKey を付けて呼ぶ前提なのでキャッシュさせてよい
@@ -203,8 +208,8 @@ public final class Main {
             ctx.json(w);
         });
 
-        app.get("/api/link", ctx -> ctx.json(linkSettings()));
-        app.put("/api/link", ctx -> {
+        r.get("/api/link", ctx -> ctx.json(linkSettings()));
+        r.put("/api/link", ctx -> {
             LinkUpdate u = ctx.bodyAsClass(LinkUpdate.class);
             if (u.latencyMs() != null) link.setLatencyMs(u.latencyMs());
             if (u.alignBars() != null) link.setAlignBars(u.alignBars());
@@ -219,10 +224,10 @@ public final class Main {
         });
 
         // 式はファイルでだけ編集できる (GUI には認証がないので、ここからは書き換えさせない)
-        app.get("/api/expressions", ctx -> ctx.json(expressions.status()));
+        r.get("/api/expressions", ctx -> ctx.json(expressions.status()));
 
-        app.get("/api/settings", ctx -> ctx.json(settingsBody()));
-        app.put("/api/settings", ctx -> {
+        r.get("/api/settings", ctx -> ctx.json(settingsBody()));
+        r.put("/api/settings", ctx -> {
             SettingsUpdate u = ctx.bodyAsClass(SettingsUpdate.class);
             if (u.waveformStyle() != null) {
                 String s = u.waveformStyle().toUpperCase();
@@ -247,32 +252,31 @@ public final class Main {
             ctx.json(body);
         });
 
-        app.get("/api/sessions", ctx -> {
+        r.get("/api/sessions", ctx -> {
             Map<String, Object> body = new java.util.LinkedHashMap<>();
             body.put("current", history.currentSessionId());  // null 可
             body.put("sessions", history.sessions());
             ctx.json(body);
         });
-        app.post("/api/sessions", ctx -> {
+        r.post("/api/sessions", ctx -> {
             SessionCreate body = ctx.bodyAsClass(SessionCreate.class);
             if (body.name() == null || body.name().isBlank()) throw new BadRequestResponse("name is required");
             ctx.status(HttpStatus.CREATED).json(history.startSession(body.name().trim()));
         });
-        app.post("/api/sessions/end", ctx -> {
+        r.post("/api/sessions/end", ctx -> {
             history.endSession();
             ctx.status(HttpStatus.NO_CONTENT);
         });
 
-        app.get("/api/history", ctx -> ctx.json(history.history(sessionParam(ctx), limitParam(ctx))));
-        app.get("/api/history.csv", this::historyCsv);
-        app.delete("/api/history/{id}", ctx -> {
+        r.get("/api/history", ctx -> ctx.json(history.history(sessionParam(ctx), limitParam(ctx))));
+        r.get("/api/history.csv", this::historyCsv);
+        r.delete("/api/history/{id}", ctx -> {
             if (!history.deleteEntry(Long.parseLong(ctx.pathParam("id")))) throw new NotFoundResponse();
             ctx.status(HttpStatus.NO_CONTENT);
         });
 
-        app.exception(NumberFormatException.class, (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).result("bad number"));
-        app.exception(JacksonException.class, (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).result("bad JSON"));
-        return app;
+        r.exception(NumberFormatException.class, (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).result("bad number"));
+        r.exception(JacksonException.class, (e, ctx) -> ctx.status(HttpStatus.BAD_REQUEST).result("bad JSON"));
     }
 
     record LinkUpdate(String mode, Integer latencyMs, Boolean alignBars) {}
