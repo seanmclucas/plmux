@@ -16,7 +16,7 @@
   <properties>
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-    <javalin.version>6.7.0</javalin.version>
+    <javalin.version>7.3.0</javalin.version>
     <jackson.version>2.22.4</jackson.version>
     <slf4j.version>2.0.17</slf4j.version>
     <clojure.version>1.12.4</clojure.version>
