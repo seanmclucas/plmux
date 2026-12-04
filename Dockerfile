@@ -11,7 +11,7 @@ COPY web/ ./
 RUN npm run build
 
 # ---- Server (crate-digger / beat-link もソースからビルド) ----
-FROM docker.io/library/eclipse-temurin:21-jdk AS server
+FROM docker.io/library/eclipse-temurin:25-jdk@sha256:eb239215d8ac266fa3bee3a79b24274dcfb53ce7e762d24d2147685435b1aaec AS server
 WORKDIR /src
 COPY .mvn/ .mvn/
 COPY mvnw pom.xml ./
@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/root/.m2 \
 
 # ---- Runtime ----
 # lib-carabiner 同梱の Carabiner バイナリは glibc + libstdc++ を必要とするため Ubuntu ベースの JRE を使う。
-FROM docker.io/library/eclipse-temurin:21-jre
+FROM docker.io/library/eclipse-temurin:25-jre@sha256:9d77fb5aea608a432ba5d27f56955e785b8f7f2f646672f702d1c662d4de556c
 RUN apt-get update \
  && apt-get install -y --no-install-recommends libstdc++6 \
  && rm -rf /var/lib/apt/lists/* \
